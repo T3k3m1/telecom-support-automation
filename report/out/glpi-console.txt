@@ -1,0 +1,14 @@
+$ docker compose exec -T glpi php bin/console config:set language ru_RU
+Configuration "language" updated.
+$ docker compose exec -T glpi php bin/console config:set url_base http://localhost:8180
+Configuration "url_base" updated.
+$ docker compose exec -T glpi php bin/console config:set enable_api 1
+Configuration "enable_api" updated.
+$ docker compose exec -T glpi php bin/console config:set enable_api_login_external_token 1
+Configuration "enable_api_login_external_token" updated.
+$ docker compose exec -T glpi php bin/console config:set enable_api_login_credentials 1
+Configuration "enable_api_login_credentials" updated.
+$ docker compose exec -T glpi php bin/console config:set is_demo_dashboards 0
+Configuration "is_demo_dashboards" updated.
+$ docker compose exec -T glpi php bin/console config:set enable_api_login_credentials 0
+Configuration "enable_api_login_credentials" updated.

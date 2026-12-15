@@ -1,0 +1,22 @@
+$ docker stack deploy --resolve-image never -c docker-stack.yml noc
+Since --detach=false was not specified, tasks will be created in the background.
+In a future release, --detach=false will become the default.
+Creating network noc_noc_overlay
+Creating service noc_noc-bridge
+Creating service noc_node-bs-03
+$ docker service scale --detach noc_noc-bridge=5
+noc_noc-bridge scaled to 5
+$ docker service ls
+ID             NAME             MODE         REPLICAS   IMAGE               PORTS
+3emhk6fiwf3n   noc_noc-bridge   replicated   5/5        noc-bridge:1.0.0    *:8190->8000/tcp
+9e5u3nzphio2   noc_node-bs-03   replicated   2/2        nginx:1.27-alpine   
+$ docker rm -f $(docker ps -q --filter name=noc_noc-bridge | head -1)
+a3f21400ddbb
+$ docker service ps noc_noc-bridge --format 'table {{.Name}}\t{{.Image}}\t{{.CurrentState}}\t{{.Error}}'
+NAME                   IMAGE              CURRENT STATE            ERROR
+noc_noc-bridge.1       noc-bridge:1.0.0   Running 42 seconds ago   
+noc_noc-bridge.2       noc-bridge:1.0.0   Running 42 seconds ago   
+noc_noc-bridge.3       noc-bridge:1.0.0   Running 42 seconds ago   
+noc_noc-bridge.4       noc-bridge:1.0.0   Running 32 seconds ago   
+noc_noc-bridge.5       noc-bridge:1.0.0   Running 18 seconds ago   
+ \_ noc_noc-bridge.5   noc-bridge:1.0.0   Failed 29 seconds ago    "task: non-zero exit (137)"

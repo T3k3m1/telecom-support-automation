@@ -1,0 +1,11 @@
+$ kubectl -n telecom-support scale deployment/noc-bridge --replicas=5
+deployment.apps/noc-bridge scaled
+$ kubectl -n telecom-support delete $(kubectl -n telecom-support get pods -o name | head -1)
+pod "noc-bridge-6fb65bd468-fz545" deleted from telecom-support namespace
+$ kubectl -n telecom-support get pods -o wide
+NAME                          READY   STATUS    RESTARTS   AGE   IP            NODE                    NOMINATED NODE   READINESS GATES
+noc-bridge-6fb65bd468-kq8tv   1/1     Running   0          29s   10.244.0.8    telecom-control-plane   <none>           <none>
+noc-bridge-6fb65bd468-pcm8q   1/1     Running   0          29s   10.244.0.9    telecom-control-plane   <none>           <none>
+noc-bridge-6fb65bd468-qmvlw   1/1     Running   0          21s   10.244.0.10   telecom-control-plane   <none>           <none>
+noc-bridge-6fb65bd468-rkcmx   1/1     Running   0          48s   10.244.0.7    telecom-control-plane   <none>           <none>
+noc-bridge-6fb65bd468-wmwjk   1/1     Running   0          48s   10.244.0.6    telecom-control-plane   <none>           <none>

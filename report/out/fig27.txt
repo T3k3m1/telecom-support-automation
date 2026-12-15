@@ -1,0 +1,8 @@
+$ gh run list --repo T3k3m1/telecom-support-automation --workflow noc-bridge-ci-cd.yml --limit 3
+completed	success	CI: pytest.ini — путь к модулю app	noc-bridge CI/CD	main	push	49520478223	1m37s	2026-12-15T10:37:19Z
+completed	failure	Проект стенда курсовой работы	noc-bridge CI/CD	main	push	49519986294	20s	2026-12-15T10:34:35Z
+$ gh run view 49520478223 --log | grep -E 'collected|passed|failed' | tail -12
+Installing collected packages: urllib3, tzdata, pygments, prometheus-client, pluggy, packaging, markupsafe, itsdangerous, iniconfig, idna, gunicorn, click, charset_normalizer, certifi, blinker, werkzeug, requests, pytest, jinja2, flask
+10 passed in 0.34s
+#20 1.702 Installing collected packages: urllib3, tzdata, prometheus-client, markupsafe, itsdangerous, idna, gunicorn, click, charset_normalizer, certifi, blinker, werkzeug, requests, jinja2, flask
+#19 23.03 Installing collected packages: urllib3, tzdata, prometheus-client, markupsafe, itsdangerous, idna, gunicorn, click, charset_normalizer, certifi, blinker, werkzeug, requests, jinja2, flask

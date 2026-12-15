@@ -1,0 +1,11 @@
+$ docker service rollback --detach=false noc_noc-bridge | tail -3
+verify: Waiting 1 seconds to verify that tasks are stable...
+verify: Waiting 1 seconds to verify that tasks are stable...
+verify: Service noc_noc-bridge converged
+$ docker service ps noc_noc-bridge --filter desired-state=running --format 'table {{.Name}}\t{{.Image}}\t{{.CurrentState}}'
+NAME               IMAGE              CURRENT STATE
+noc_noc-bridge.1   noc-bridge:1.0.0   Running 25 seconds ago
+noc_noc-bridge.2   noc-bridge:1.0.0   Running 15 seconds ago
+noc_noc-bridge.3   noc-bridge:1.0.0   Running 5 seconds ago
+noc_noc-bridge.4   noc-bridge:1.0.0   Running 46 seconds ago
+noc_noc-bridge.5   noc-bridge:1.0.0   Running 36 seconds ago

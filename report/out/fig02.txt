@@ -1,0 +1,12 @@
+$ docker compose ps --format 'table {{.Name}}\t{{.Image}}\t{{.Status}}'
+NAME              IMAGE                            STATUS
+ts-alertmanager   prom/alertmanager:v0.28.1        Up 33 seconds
+ts-blackbox       prom/blackbox-exporter:v0.27.0   Up 33 seconds
+ts-glpi           glpi/glpi:11.0.14                Up 22 seconds
+ts-grafana        grafana/grafana:12.0.2           Up 32 seconds
+ts-mariadb        mariadb:11.4                     Up 32 seconds (healthy)
+ts-noc-bridge     noc-bridge:1.0.0                 Up 21 seconds (healthy)
+ts-node-bs-01     nginx:1.27-alpine                Up 32 seconds
+ts-node-bs-02     nginx:1.27-alpine                Up 32 seconds
+ts-phpmyadmin     phpmyadmin:5.2                   Up 21 seconds
+ts-prometheus     prom/prometheus:v3.5.0           Up 32 seconds

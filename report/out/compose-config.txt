@@ -1,0 +1,2 @@
+$ docker compose config --quiet && echo 'Конфигурация docker-compose.yaml корректна'
+Конфигурация docker-compose.yaml корректна

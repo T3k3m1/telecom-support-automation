@@ -1,0 +1,4 @@
+$ docker pull -q ghcr.io/t3k3m1/noc-bridge:latest
+ghcr.io/t3k3m1/noc-bridge:latest
+$ docker run -d --name noc-ghcr -p 8183:8000 ghcr.io/t3k3m1/noc-bridge:latest >/dev/null && sleep 5 && curl -s http://localhost:8183/health
+{"instance":"2a0a787ad24e","status":"ok","version":"main-build2"}

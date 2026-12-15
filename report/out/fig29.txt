@@ -1,0 +1,19 @@
+$ kubectl apply -f kubernetes/
+namespace/telecom-support created
+configmap/noc-bridge-config created
+deployment.apps/noc-bridge created
+service/noc-bridge created
+$ kubectl get nodes
+NAME                    STATUS   ROLES           AGE   VERSION
+telecom-control-plane   Ready    control-plane   40s   v1.37.0
+$ kubectl -n telecom-support get deployments,pods,services -o wide
+NAME                         READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                             SELECTOR
+deployment.apps/noc-bridge   3/3     3            3           16s   noc-bridge   ghcr.io/t3k3m1/noc-bridge:latest   app=noc-bridge
+
+NAME                              READY   STATUS    RESTARTS   AGE   IP           NODE                    NOMINATED NODE   READINESS GATES
+pod/noc-bridge-6fb65bd468-fz545   1/1     Running   0          16s   10.244.0.5   telecom-control-plane   <none>           <none>
+pod/noc-bridge-6fb65bd468-rkcmx   1/1     Running   0          16s   10.244.0.7   telecom-control-plane   <none>           <none>
+pod/noc-bridge-6fb65bd468-wmwjk   1/1     Running   0          16s   10.244.0.6   telecom-control-plane   <none>           <none>
+
+NAME                 TYPE       CLUSTER-IP     EXTERNAL-IP   PORT(S)        AGE   SELECTOR
+service/noc-bridge   NodePort   10.96.108.26   <none>        80:30182/TCP   16s   app=noc-bridge

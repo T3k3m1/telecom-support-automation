@@ -1,0 +1,12 @@
+$ docker network ls --filter name=telecom-support
+NETWORK ID     NAME                             DRIVER    SCOPE
+58657402e6ee   telecom-support_db_net           bridge    local
+48c899b68e77   telecom-support_monitoring_net   bridge    local
+c3afc14a230d   telecom-support_support_net      bridge    local
+a8e349648138   telecom-support_telecom_net      bridge    local
+$ docker network inspect telecom-support_db_net --format '{{.Internal}}'
+true
+$ docker compose exec -T noc-bridge python -c "import socket; print(socket.gethostbyname('glpi'))"
+172.28.2.3
+$ docker compose exec -T noc-bridge python -c "import socket; socket.gethostbyname('db')" 2>&1 | tail -1
+socket.gaierror: [Errno -2] Name or service not known
