@@ -1,0 +1,44 @@
+groups:
+  - name: telecom-network
+    rules:
+      - alert: TelecomNodeDown
+        expr: probe_success{job="telecom-nodes"} == 0
+        for: 30s
+        labels:
+          severity: critical
+          team: noc
+        annotations:
+          summary: "Узел {{ $labels.node }} недоступен"
+          description: "Узел связи {{ $labels.node }} ({{ $labels.site }}) не отвечает на проверки доступности более 30 секунд. Возможна потеря связи у абонентов района."
+
+      - alert: TelecomNodeSlowResponse
+        expr: probe_duration_seconds{job="telecom-nodes"} > 0.5
+        for: 2m
+        labels:
+          severity: warning
+          team: noc
+        annotations:
+          summary: "Узел {{ $labels.node }} отвечает медленно"
+          description: "Время отклика узла {{ $labels.node }} превышает 500 мс в течение 2 минут."
+
+  - name: support-platform
+    rules:
+      - alert: SupportServiceDown
+        expr: probe_success{job="support-services"} == 0
+        for: 1m
+        labels:
+          severity: major
+          team: platform
+        annotations:
+          summary: "Сервис поддержки {{ $labels.service }} недоступен"
+          description: "Проверка {{ $labels.instance }} завершается ошибкой более 1 минуты."
+
+      - alert: NocBridgeCannotReachGlpi
+        expr: noc_bridge_glpi_up == 0
+        for: 2m
+        labels:
+          severity: major
+          team: platform
+        annotations:
+          summary: "Шлюз NOC Bridge не может связаться с GLPI"
+          description: "Автоматическое создание заявок не работает: проверьте токены API и доступность GLPI."

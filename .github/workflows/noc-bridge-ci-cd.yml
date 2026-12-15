@@ -1,0 +1,93 @@
+# CI/CD шлюза NOC Bridge:
+#   1) test  — автотесты pytest при каждом push и pull request;
+#   2) build — сборка образа для linux/amd64 и linux/arm64 и публикация в GHCR
+#              (только после успешных тестов и только для push в main или тега v*).
+name: noc-bridge CI/CD
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths:
+      - "noc-bridge/**"
+      - ".github/workflows/noc-bridge-ci-cd.yml"
+  pull_request:
+    paths:
+      - "noc-bridge/**"
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Автотесты
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: noc-bridge
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: noc-bridge/requirements-dev.txt
+
+      - name: Установка зависимостей
+        run: pip install -r requirements-dev.txt
+
+      - name: Запуск pytest
+        run: pytest -q --junitxml=pytest-report.xml
+
+      - name: Сохранение отчёта
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pytest-report
+          path: noc-bridge/pytest-report.xml
+
+  build:
+    name: Сборка и публикация образа
+    needs: test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Вход в GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Теги и метки образа
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/noc-bridge
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=sha,prefix=sha-
+            type=semver,pattern={{version}}
+
+      - name: Сборка и публикация
+        uses: docker/build-push-action@v6
+        with:
+          context: ./noc-bridge
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            APP_VERSION=${{ github.ref_name }}-build${{ github.run_number }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

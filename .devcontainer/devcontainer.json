@@ -1,0 +1,39 @@
+// Облачная среда GitHub Codespaces для стенда: Linux + Docker Engine + kubectl + kind.
+// Создаётся автоматически при открытии репозитория в Codespaces.
+{
+  "name": "telecom-support-automation",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+  "hostRequirements": {
+    "cpus": 2,
+    "memory": "8gb"
+  },
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:4": {},
+    "ghcr.io/devcontainers/features/kubectl-helm-minikube:1": {
+      "helm": "none",
+      "minikube": "none"
+    },
+    "ghcr.io/devcontainers/features/github-cli:1": {}
+  },
+  "postCreateCommand": "bash .devcontainer/setup.sh",
+  "forwardPorts": [8180, 8181, 8182, 8183, 3000, 9090, 9093, 8190, 30182],
+  "portsAttributes": {
+    "8180": { "label": "GLPI" },
+    "8181": { "label": "phpMyAdmin" },
+    "8182": { "label": "NOC Bridge" },
+    "8183": { "label": "NOC Bridge из GHCR" },
+    "3000": { "label": "Grafana" },
+    "9090": { "label": "Prometheus" },
+    "9093": { "label": "Alertmanager" },
+    "8190": { "label": "Swarm: NOC Bridge" },
+    "30182": { "label": "Kubernetes: NOC Bridge" }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-azuretools.vscode-containers",
+        "redhat.vscode-yaml"
+      ]
+    }
+  }
+}

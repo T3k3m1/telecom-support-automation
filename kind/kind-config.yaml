@@ -1,0 +1,11 @@
+# Одноузловой кластер kind (Kubernetes в Docker) для Codespaces.
+# Порт 30182 узла пробрасывается наружу, чтобы Service типа NodePort был доступен как localhost:30182.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: telecom
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      - containerPort: 30182
+        hostPort: 30182
+        protocol: TCP

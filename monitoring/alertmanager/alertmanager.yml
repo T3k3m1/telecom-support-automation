@@ -1,0 +1,30 @@
+route:
+  receiver: glpi-noc
+  group_by: [alertname, node]
+  group_wait: 10s
+  group_interval: 30s
+  repeat_interval: 4h
+  routes:
+    # Сбои самой платформы поддержки не превращаются в заявки GLPI
+    # (иначе отказ GLPI порождал бы заявку в недоступной GLPI)
+    - matchers:
+        - team="platform"
+      receiver: platform-oncall
+
+receivers:
+  - name: glpi-noc
+    webhook_configs:
+      - url: http://noc-bridge:8000/alertmanager
+        send_resolved: true
+
+  # В учебном стенде уведомления этой группы видны только в интерфейсе Alertmanager.
+  # В эксплуатации сюда подключается e-mail или мессенджер дежурного администратора.
+  - name: platform-oncall
+
+inhibit_rules:
+  # Если недоступен GLPI, не дублируем уведомление о потере связи шлюза с ним
+  - source_matchers:
+      - alertname="SupportServiceDown"
+      - service="glpi"
+    target_matchers:
+      - alertname="NocBridgeCannotReachGlpi"

@@ -1,0 +1,53 @@
+# Docker Swarm: отказоустойчивый запуск шлюза NOC Bridge в нескольких репликах.
+# Подготовка образов:   docker build -t noc-bridge:1.0.0 --build-arg APP_VERSION=1.0.0 ./noc-bridge
+#                       docker build -t noc-bridge:1.1.0 --build-arg APP_VERSION=1.1.0 ./noc-bridge
+# Развёртывание:        docker stack deploy --resolve-image never -c docker-stack.yml noc
+# Проверка:             docker service ls ; docker service ps noc_noc-bridge
+# Страница:             http://localhost:8190  (обновляйте — меняется hostname реплики)
+
+services:
+  noc-bridge:
+    image: noc-bridge:1.0.0
+    environment:
+      TICKET_PREFIX: "[МОНИТОРИНГ]"
+      LOG_LEVEL: INFO
+      # Токены GLPI не заданы: в Swarm шлюз работает в демонстрационном режиме
+    ports:
+      - target: 8000
+        published: 8190
+        protocol: tcp
+        mode: ingress
+    networks:
+      - noc_overlay
+    deploy:
+      replicas: 3
+      update_config:
+        parallelism: 1          # обновлять по одной реплике
+        delay: 10s
+        order: start-first      # сначала запустить новую, затем остановить старую
+        failure_action: rollback
+      rollback_config:
+        parallelism: 1
+      restart_policy:
+        condition: any
+        delay: 5s
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 128M
+        reservations:
+          memory: 64M
+
+  node-bs-03:
+    image: nginx:1.27-alpine
+    networks:
+      - noc_overlay
+    deploy:
+      replicas: 2
+      restart_policy:
+        condition: any
+
+networks:
+  noc_overlay:
+    driver: overlay
+    attachable: true

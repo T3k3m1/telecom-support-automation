@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: noc-bridge-config
+  namespace: telecom-support
+data:
+  TICKET_PREFIX: "[МОНИТОРИНГ]"
+  LOG_LEVEL: "INFO"
+  DISPLAY_TZ: "Europe/Moscow"
+  GLPI_API_URL: "http://glpi/apirest.php"
