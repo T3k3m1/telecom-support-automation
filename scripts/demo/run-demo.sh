@@ -29,6 +29,10 @@ rec() {
 envget() { grep -E "^$1=" .env | tail -1 | cut -d= -f2-; }
 envset() { if grep -qE "^$1=" .env; then sed -i "s|^$1=.*|$1=$2|" .env; else echo "$1=$2" >> .env; fi; }
 wait_for() { local t=$1; shift; for ((i = 0; i < t; i += 5)); do bash -c "$*" >/dev/null 2>&1 && return 0; sleep 5; done; return 1; }
+sql() {  # запрос к базе GLPI, результат без заголовков
+  docker compose exec -T -e MYSQL_PWD="$(envget GLPI_DB_PASSWORD)" db \
+    mariadb -N -u "$(envget GLPI_DB_USER)" "$(envget GLPI_DB_NAME)" -e "$1" | tr -d '\r'
+}
 jget() { sed -n "s/.*\"$1\": \"\{0,1\}\([^\",}]*\)\"\{0,1\}.*/\1/p" .demo/glpi.json; }
 
 load_ids() {
@@ -41,7 +45,7 @@ load_ids() {
 }
 
 pw() {  # снимки экрана: Playwright в контейнере, сеть хоста, чтобы видеть localhost:порт
-  docker image inspect "$PW_IMAGE" >/dev/null 2>&1 || docker pull -q "$PW_IMAGE" >/dev/null
+  docker image inspect demo-shots >/dev/null 2>&1 || printf "FROM %s\nRUN pip install -q --no-cache-dir --break-system-packages playwright==1.63.0\n" "$PW_IMAGE" | docker build -q -t demo-shots - >/dev/null
   docker run --rm --network host --ipc=host --user "$(id -u):$(id -g)" -e HOME=/tmp \
     -v "$ROOT:/work" -w /work \
     -e SHOTS="$R/shots" -e OUTS="$R/out" \
@@ -49,7 +53,7 @@ pw() {  # снимки экрана: Playwright в контейнере, сет�
     -e GRAFANA_ADMIN_PASSWORD="$(envget GRAFANA_ADMIN_PASSWORD)" \
     -e RULE_ID -e SLM_ID -e CLIENT_ID -e TICKET_ID -e GH_RUN_URL -e GH_PKG_URL \
     -e TERM_TITLE="codespace ${CODESPACE_NAME:-$(hostname)}" \
-    "$PW_IMAGE" python scripts/demo/shots.py "$@"
+    demo-shots python scripts/demo/shots.py "$@"
 }
 
 ghcr_public() {  # пакет доступен без входа в реестр?
@@ -112,24 +116,28 @@ stage_setupshots() {
 stage_scenario() {
   say "5. Сценарий: авария узла БС-01 → заявка → восстановление → решение"
   load_ids
-  local ts t
+  local ts t base i
+  base=$(sql "SELECT COALESCE(MAX(id), 0) FROM glpi_tickets")
   note "INCIDENT_STOP=$(date +%T)"; ts=$(date +%s)
   docker compose stop node-bs-01
   wait_for 300 "curl -fsS http://localhost:9090/api/v1/alerts | grep -q '\"state\":\"firing\"'" \
     && note "FIRING_AFTER_S=$(( $(date +%s) - ts ))"
-  if wait_for 300 "curl -fsS http://localhost:8182/metrics | grep -Eq 'action=\"create\"} [1-9]'"; then
-    t=$(date +%s); note "TICKET_AT=$(date +%T)"; note "TICKET_AFTER_S=$(( t - ts ))"
-  else
-    warn "Заявка не появилась за 5 минут: docker compose logs noc-bridge"; return 1
-  fi
-  docker compose exec -T -e MYSQL_PWD="$(envget GLPI_DB_PASSWORD)" db \
-    mariadb -N -u "$(envget GLPI_DB_USER)" "$(envget GLPI_DB_NAME)" -e "SELECT MAX(id) FROM glpi_tickets" | tr -d '\r' > .demo/ticket_id
-  load_ids; note "TICKET_ID=$TICKET_ID"
+  for ((i = 0; i < 300; i += 5)); do
+    TICKET_ID=$(sql "SELECT MIN(id) FROM glpi_tickets WHERE id > $base")
+    [ -n "$TICKET_ID" ] && [ "$TICKET_ID" != NULL ] && break
+    TICKET_ID=; sleep 5
+  done
+  if [ -z "$TICKET_ID" ]; then warn "Заявка не появилась за 5 минут: docker compose logs noc-bridge"; return 1; fi
+  t=$(date +%s); note "TICKET_AT=$(date +%T)"; note "TICKET_AFTER_S=$(( t - ts ))"
+  echo "$TICKET_ID" > .demo/ticket_id; export TICKET_ID; note "TICKET_ID=$TICKET_ID"
   sleep 20
   pw incident
   note "INCIDENT_START=$(date +%T)"; ts=$(date +%s)
   docker compose start node-bs-01
-  if wait_for 300 "curl -fsS http://localhost:8182/metrics | grep -Eq 'action=\"solve\"} [1-9]'"; then
+  for ((i = 0; i < 300; i += 5)); do
+    [ "$(sql "SELECT status FROM glpi_tickets WHERE id = $TICKET_ID")" -ge 5 ] 2>/dev/null && break; sleep 5
+  done
+  if [ "$i" -lt 300 ]; then
     note "SOLVED_AT=$(date +%T)"; note "SOLVE_AFTER_S=$(( $(date +%s) - ts ))"
   else
     warn "Решение не появилось за 5 минут"
@@ -154,7 +162,7 @@ stage_swarm() {
   say "7. Docker Swarm"
   docker build -q -t noc-bridge:1.0.0 --build-arg APP_VERSION=1.0.0 ./noc-bridge
   docker build -q -t noc-bridge:1.1.0 --build-arg APP_VERSION=1.1.0 ./noc-bridge
-  docker info --format '{{.Swarm.LocalNodeState}}' | grep -q active || docker swarm init >/dev/null 2>&1 \
+  docker info --format '{{.Swarm.LocalNodeState}}' | grep -qx active || docker swarm init >/dev/null 2>&1 \
     || docker swarm init --advertise-addr 127.0.0.1 >/dev/null
   : > "$R/out/fig23.txt"; : > "$R/out/fig24.txt"; : > "$R/out/fig25.txt"; : > "$R/out/swarm-rollback.txt"
   rec fig23 "docker stack deploy --resolve-image never -c docker-stack.yml noc"
@@ -178,6 +186,7 @@ stage_swarm() {
   rec swarm-rollback "docker service rollback --detach=false noc_noc-bridge | tail -3"
   rec swarm-rollback "docker service ps noc_noc-bridge --filter desired-state=running --format 'table {{.Name}}\t{{.Image}}\t{{.CurrentState}}'"
   docker stack rm noc >/dev/null; sleep 15; docker swarm leave --force >/dev/null 2>&1
+  docker compose down >/dev/null 2>&1; docker compose up -d >/dev/null 2>&1  # после выхода из Swarm сети стенда пересоздаются: их DNS перестаёт отвечать
   echo "Стек удалён, Swarm выключен"
 }
 
